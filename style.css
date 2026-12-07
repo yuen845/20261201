@@ -1,0 +1,27 @@
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+canvas {
+  display: block;
+}
+/* p5 主畫布固定在左上角，疊在 three.js 之上 */
+main {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+/* three.js 的 3D 畫布墊在最底層 */
+#three-container {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+/* 讓 p5 畫布能接收滑鼠事件 */
+main canvas {
+  position: relative;
+  z-index: 1;
+}

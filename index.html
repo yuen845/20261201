@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>情緒海上島嶼</title>
+
+    <!-- 樣式表 -->
+    <link rel="stylesheet" type="text/css" href="style.css">
+
+    <!-- importmap：讓瀏覽器知道 three.js 要從哪裡載入（0.160 版） -->
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "./libraries/three.module.js",
+        "three/addons/": "./libraries/addons/"
+      }
+    }
+    </script>
+
+    <!-- p5.js（本地函式庫）：負責介面與操作 -->
+    <script src="libraries/p5.min.js"></script>
+  </head>
+
+  <body>
+    <!-- three.js 的 3D 畫布會被放進這個容器 -->
+    <div id="three-container"></div>
+
+    <!-- 主程式：以 ES module 載入，才能使用 importmap 的 three -->
+    <script type="module" src="sketch.js"></script>
+  </body>
+</html>
