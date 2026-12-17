@@ -14,7 +14,8 @@ http.createServer((req, res) => {                              // 建立伺服�
     if (err) { res.writeHead(404); res.end('Not Found'); return; } // 找不到就 404
     res.writeHead(200, {                                       // 回應標頭
       'Content-Type': types[path.extname(file)] || 'application/octet-stream', // 依副檔名
-      'Access-Control-Allow-Origin': '*'                       // 允許跨域
+      'Cache-Control': 'no-store, must-revalidate',              // 禁止快取（改檔立刻生效）
+      'Access-Control-Allow-Origin': '*'                         // 允許跨域
     });
     res.end(data);                                             // 回傳內容
   });

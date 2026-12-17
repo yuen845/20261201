@@ -17,6 +17,11 @@ let mode = '白天';                    // 目前模式：白天 / 黃昏 / 夜�
 let spinOn = true;                    // 是否自動環繞旋轉攝影機
 let spinAngle = 0;                    // 攝影機目前的環繞角度
 let showHelp = true;                  // 是否顯示操作說明
+let introOn = true;                   // 是否在開頭畫面（還沒按進入）
+let introBtn = null;                  // 進入按鈕的畫面範圍（點擊判定）
+let introHover = false;               // 滑鼠是否停在進入按鈕上
+let introFade = 0;                    // 淡出轉場（0=沒在淡出，>0 遞減到 0）
+const introBubbles = [];              // 開頭畫面的漂浮泡泡
 
 // ---------- 初始化 three.js 場景 ----------
 function initThree() {
@@ -863,12 +868,149 @@ function draw() {
   renderer.render(scene, camera);                                     // 渲染 three.js 場景
 
   drawUI();                                                           // 繪製 p5 介面
+  if (introOn) drawIntro();                                           // 開頭畫面蓋在最上層
+  if (introFade > 0) {                                                // 進入遊戲的淡出轉場
+    ui.push();                                                        // 保存圖層狀態
+    ui.scale(ui.pixelDensity() / window.devicePixelRatio);            // 只補 DPI 差值
+    ui.noStroke();                                                    // 不要外框
+    ui.fill(8, 25, 55, 235 * introFade);                              // 深藍遮罩隨時間變透明
+    ui.rect(0, 0, width, height);                                     // 覆蓋全螢幕
+    ui.pop();                                                         // 還原
+    introFade -= 0.02;                                                // 每幀遞減（約 0.8 秒淡完）
+    if (introFade < 0) introFade = 0;                                 // 不越界
+  }
+  image(ui, 0, 0);                                                    // 把介面圖層貼到主畫布（含開頭畫面）
+}
+
+// ---------- 開頭畫面 ----------
+// 五座情緒島的介紹（名稱、表情、代表色）
+const INTRO_ISLANDS = [
+  { icon: '😊', name: '樂樂小島', desc: '快樂',   col: [255, 213, 79] },
+  { icon: '😢', name: '憂憂小島', desc: '傷心',   col: [91, 141, 217] },
+  { icon: '😠', name: '怒怒小島', desc: '生氣',   col: [217, 64, 42] },
+  { icon: '😱', name: '驚驚小島', desc: '害怕',   col: [155, 107, 179] },
+  { icon: '🤢', name: '厭厭小島', desc: '討厭',   col: [102, 187, 106] }
+];
+
+function drawIntro() {
+  ui.push();                                                          // 保存圖層狀態
+  ui.scale(ui.pixelDensity() / window.devicePixelRatio);              // 只補 DPI 差值（重覆乘會爆大）
+  ui.noStroke();                                                      // 不要外框
+
+  // 全屏深藍底（盖住下面的 3D 場景，營造「還沒進入」的氛圍）
+  ui.fill(8, 25, 55, 245);                                            // 深藍色遮罩
+  ui.rect(0, 0, width, height);                                       // 覆蓋全螢幕
+
+  // 標題：大字浮動效果
+  ui.textFont('Microsoft JhengHei');                                  // 微軟正黑體
+  const bob = Math.sin(frameCount * 0.04) * 6;                        // 上下浮動量
+  ui.fill(125, 250, 255);                                             // 亮青色
+  ui.textStyle(BOLD); ui.textSize(44);                                // 大標題（縮小一點）
+  ui.textAlign(CENTER, CENTER);                                       // 置中
+  ui.text('🌊 情緒海上島嶼 🌊', width / 2, height * 0.15 + bob);       // 標題文字
+
+  // 主說明：這座島是關於情緒的地方
+  ui.fill(255); ui.textSize(21);                                      // 白色副標
+  ui.text('這是一座藏在你心情裡的海上群島', width / 2, height * 0.30 + bob * 0.7);      // 說明一
+  ui.fill(225); ui.textSize(16);                                      // 灰白說明字
+  ui.text('島上住著快樂、傷心、生氣、害怕、討厭五種情緒小精靈。', width / 2, height * 0.35 + bob * 0.7); // 說明二
+  ui.text('操控小人走進每座島，回答屬於你心情的小問題，', width / 2, height * 0.39 + bob * 0.7);         // 說明三
+  ui.text('認識自己的情緒，也學會和它們相處！', width / 2, height * 0.43 + bob * 0.7);                   // 說明四
+
+  // 五座島介紹卡：一排五張，各用情緒代表色
+  const cardW = 150, cardH = 118, gap = 22;                           // 卡片尺寸與間距
+  const totalW = cardW * 5 + gap * 4;                                 // 整排寬度
+  const startX = width / 2 - totalW / 2;                              // 整排左緣
+  const cardY = height * 0.48;                                        // 卡片上緣
+  INTRO_ISLANDS.forEach((isl, i) => {                                 // 逐一畫卡片
+    const cx = startX + i * (cardW + gap);                            // 卡片左緣
+    const fc = Math.sin(frameCount * 0.05 + i * 0.9) * 3;             // 每張卡錯開的浮動
+    ui.fill(15, 35, 70, 220);                                         // 卡片深藍底
+    ui.rect(cx, cardY + fc, cardW, cardH, 14);                        // 圓角卡片
+    ui.stroke(isl.col[0], isl.col[1], isl.col[2]); ui.strokeWeight(2);// 情緒色外框
+    ui.noFill();                                                      // 只描邊
+    ui.rect(cx, cardY + fc, cardW, cardH, 14);                        // 外框
+    ui.noStroke();                                                    // 還原
+    ui.fill(255); ui.textSize(34);                                    // 白色（才看得見）表情符號
+    ui.text(isl.icon, cx + cardW / 2, cardY + fc + 34);               // 畫表情
+    ui.fill(isl.col[0], isl.col[1], isl.col[2]); ui.textSize(16); ui.textStyle(BOLD); // 情緒色島名
+    ui.text(isl.name, cx + cardW / 2, cardY + fc + 70);               // 島名
+    ui.fill(220); ui.textSize(13); ui.textStyle(NORMAL);              // 白色情緒名
+    ui.text(isl.desc, cx + cardW / 2, cardY + fc + 95);               // 代表情緒
+  });
+
+  // 進入按鈕（呼吸燈效果）— 必須按這裡才能進入島嶼
+  const pulse = 1 + Math.sin(frameCount * 0.08) * 0.04;               // 呼吸縮放
+  const bw = 240 * pulse, bh = 62 * pulse;                            // 按鈕尺寸
+  const bx = width / 2 - bw / 2, by = height * 0.72 - bh / 2;         // 按鈕位置（卡片下方）
+  introHover = (mouseX > bx && mouseX < bx + bw && mouseY > by && mouseY < by + bh); // 偵測滑鼠停在按鈕上
+  if (introHover) ui.fill(color(120, 180, 255, 245));                 // 停在上面：亮藍色
+  else ui.fill(color(60, 130, 246, 235));                             // 平常：藍色按鈕
+  if (introHover) {                                                   // 停在上面時外圈發光
+    ui.noFill();                                                      // 不填色
+    ui.stroke(160, 220, 255, 200); ui.strokeWeight(3);                // 亮色描邊
+    ui.rect(bx - 5, by - 5, bw + 10, bh + 10, 20);                    // 光圈
+    ui.noStroke();                                                    // 還原
+  }
+  ui.rect(bx, by, bw, bh, 16);                                        // 圓角按鈕
+  ui.fill(255); ui.textSize(24); ui.textStyle(BOLD);                  // 白色粗字
+  ui.text('🚢 進入島嶼', width / 2, height * 0.72 + bob * 0.3);       // 按鈕文字
+  ui.fill(200); ui.textSize(14); ui.textStyle(NORMAL);                // 小提示字
+  ui.text('（按按鈕或 Enter 進入）', width / 2, height * 0.72 + 55);   // 鍵盤提示
+  ui.textStyle(NORMAL);                                               // 還原字重
+  ui.textAlign(LEFT, BASELINE);                                       // 還原對齊
+  introBtn = { x: width / 2 - 130, y: height * 0.72 - 31, w: 260, h: 62 }; // 記錄固定點擊範圍
+
+  drawIntroBubbles();                                                 // 漂浮泡泡裝飾
+  ui.pop();                                                           // 還原圖層狀態（含縮放）
+}
+
+// ---------- 開頭畫面泡泡粒子 ----------
+function drawIntroBubbles() {
+  if (introBubbles.length < 26 && frameCount % 6 === 0) {             // 泡泡不夠時定期補
+    introBubbles.push({                                               // 新泡泡
+      x: Math.random() * width,                                       // 隨機 X
+      y: height + 20,                                                 // 從畫面底下冒上來
+      r: 4 + Math.random() * 12,                                      // 半徑
+      spd: 0.5 + Math.random() * 1.2,                                 // 上升速度
+      sway: Math.random() * Math.PI * 2                               // 左右搖晃相位
+    });
+  }
+  for (let i = introBubbles.length - 1; i >= 0; i--) {                // 逐顆更新（倒序好刪除）
+    const b = introBubbles[i];                                        // 取出泡泡
+    b.y -= b.spd;                                                     // 上升
+    b.x += Math.sin(frameCount * 0.03 + b.sway) * 0.4;                // 左右輕搖
+    ui.noFill(); ui.stroke(125, 250, 255, 120); ui.strokeWeight(1.5); // 半透明青色圓圈
+    ui.circle(b.x, b.y, b.r * 2);                                     // 畫泡泡
+    ui.noStroke();                                                    // 還原
+    if (b.y < -30) introBubbles.splice(i, 1);                         // 飄出畫面就移除
+  }
+}
+
+// ---------- 開頭畫面點擊判定 ----------
+function clickIntro(mx, my) {                                         // 傳入滑鼠座標
+  if (!introOn || !introBtn) return false;                            // 沒開頭畫面不用處理
+  const b = introBtn;                                                 // 按鈕範圍
+  if (mx > b.x && mx < b.x + b.w && my > b.y && my < b.y + b.h) {     // 點到按鈕
+    startGame();                                                      // 開始遊戲（含淡出）
+    return true;                                                      // 已處理
+  }
+  return false;                                                       // 沒點到
+}
+
+// ---------- 開始遊戲：關閉開頭畫面並啟動淡出轉場 ----------
+function startGame() {
+  if (!introOn) return;                                               // 已經在遊戲中
+  introOn = false;                                                    // 關閉開頭畫面
+  introFade = 1;                                                      // 遮罩從全深藍開始淡出
+  introBubbles.length = 0;                                            // 清空泡泡
 }
 
 // ---------- 繪製介面 ----------
 function drawUI() {
-  ui.clear();                                                         // 清空圖層
-  ui.scale(ui.pixelDensity());                                        // 依 DPI 縮放座標系，按鈕位置不變
+  ui.clear();                                                         // 清空圖層（殘影閃爍就是少了這行）
+  ui.push();                                                          // 保存圖層狀態
+  ui.scale(ui.pixelDensity() / window.devicePixelRatio);              // 只補主畫布與圖層 DPI 的差值，不重覆乘
 
   // 標題列
   ui.noStroke();                                                      // 不要外框
@@ -926,6 +1068,7 @@ function drawUI() {
   }
 
   image(ui, 0, 0);                                                    // 把圖層貼到主畫布
+  ui.pop();                                                           // 還原圖層狀態（含縮放）
 }
 
 // ---------- 繪製測驗面板 ----------
@@ -987,6 +1130,7 @@ function clickQuiz(mx, my) {                                          // 傳入�
 
 // ---------- 滑鼠操作：拖曳環繞、滾輪縮放 ----------
 function mousePressed() {
+  if (clickIntro(mouseX, mouseY)) return;                             // 開頭畫面優先處理
   for (let i = 0; i < 3; i++) {                                       // 三個模式按鈕
     if (mouseX > 12 && mouseX < 122 && mouseY > 70 + i * 44 && mouseY < 104 + i * 44) {
       mode = ['白天', '黃昏', '夜晚'][i];                             // 切換模式
@@ -1048,6 +1192,10 @@ function keyPressed() {
     updateCamera();
   }
   if (key === 'h' || key === 'H') showHelp = !showHelp;               // H：切換說明
+  if (introOn && (key === 'Enter' || key === ' ')) {                  // 開頭畫面按 Enter/空白鍵
+    startGame();                                                      // 直接進入遊戲
+    return;                                                           // 結束
+  }
   if ((key === 'Escape' || key === 'q' || key === 'Q') && selected) { // Esc/Q：取消操控
     selected.controlled = false;                                      // 取消標記
     selected = null;                                                  // 清空選中
@@ -1068,6 +1216,7 @@ function windowResized() {                                            // 視窗�
 
 // ---------- 把 p5 需要的函式掛到全域（ES module 內的宣告不會自動變全域） ----------
 window.setup = setup;                    // p5 的初始化函式
+window.introOn = () => introOn;          // （除錯用）查詢開頭畫面狀態
 window.draw = draw;                      // p5 的每幀繪圖函式
 window.mousePressed = mousePressed;      // 滑鼠按下
 window.mouseReleased = mouseReleased;    // 滑鼠放開
